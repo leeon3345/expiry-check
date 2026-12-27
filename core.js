@@ -49,6 +49,11 @@ export function findName(products, code) {
   return names.size === 1 ? [...names][0] : '';
 }
 
+export const DEFAULT_CORNERS = ['유제품', '음료', '간편식', '라면', '과자', '껌·사탕', '기타'];
+
+/** 한 줄에 하나씩 적은 코너 목록. 순서가 곧 번호다. */
+export const parseCorners = (text) => [...new Set(text.split('\n').map((c) => c.trim()).filter(Boolean))];
+
 /** 소비기한이 2개월 넘게 지난 기록은 지운다. */
 export function prune(items, today) {
   const [y, m, d] = today.split('-').map(Number);

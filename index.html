@@ -33,10 +33,15 @@
         <label>상품명
           <input id="name" autocomplete="off">
         </label>
-        <label>코너
-          <input id="corner" list="corners" autocomplete="off" placeholder="예: 유제품">
-          <datalist id="corners"></datalist>
-        </label>
+        <fieldset>
+          <legend>코너</legend>
+          <div id="corners" class="chips"></div>
+          <details>
+            <summary>코너 편집</summary>
+            <textarea id="cornerText" rows="6" aria-label="코너 목록, 한 줄에 하나"></textarea>
+            <button type="button" id="cornerSave">코너 저장</button>
+          </details>
+        </fieldset>
         <label for="expiry">소비기한</label>
         <div class="row">
           <input id="expiry" inputmode="numeric" autocomplete="off" placeholder="예: 270115">

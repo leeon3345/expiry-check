@@ -21,6 +21,13 @@ button.primary { width: 100%; margin-top: 12px; border: 0; background: #1f5fd1; 
 .photo:focus-within { outline: 3px solid #1b1d21; }
 .photo input { position: absolute; width: 1px; height: 1px; min-height: 0; opacity: 0; }
 #scan, #camera button { width: 100%; margin-top: 8px; }
+fieldset { border: 0; margin: 12px 0 0; padding: 0; min-width: 0; }
+legend { padding: 0; font-size: .875rem; color: #454a53; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.chips button[aria-pressed="true"] { background: #1f5fd1; border-color: #1f5fd1; color: #fff; }
+details { margin-top: 8px; font-size: .875rem; }
+summary { min-height: 32px; cursor: pointer; color: #454a53; }
+textarea { width: 100%; padding: 8px 12px; font: inherit; font-size: 16px; border: 1px solid #c9ced6; border-radius: 8px; }
 .row { display: flex; gap: 8px; }
 .row #picker { width: 150px; flex: none; }
 .last4 { margin: 6px 0 0; font-weight: 700; font-size: 1.25rem; }

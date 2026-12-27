@@ -1,4 +1,4 @@
-import { toISO, parseExpiry, daysLeft, bucket, cleanBarcode, isCode, last4, findName, prune } from './core.js';
+import { toISO, parseExpiry, daysLeft, bucket, cleanBarcode, isCode, last4, findName, prune, parseCorners, DEFAULT_CORNERS } from './core.js';
 
 const KEY = 'expiry-check:v1';
 const $ = (id) => document.getElementById(id);
@@ -14,6 +14,8 @@ function load() {
 
 const state = load();
 state.items = prune(state.items, today());
+// 코너 목록이 없던 때의 기록에 있는 코너도 목록에 넣는다.
+state.corners ??= parseCorners([...DEFAULT_CORNERS, ...state.items.map((i) => i.corner)].join('\n'));
 
 function save() {
   try {
@@ -70,10 +72,22 @@ function render() {
     }
   }
   if (!shown.length) list.append(el('p', query ? '검색 결과가 없어요.' : '등록한 상품이 없어요.', 'note'));
+}
 
-  $('corners').replaceChildren(
-    ...[...new Set(state.items.map((i) => i.corner).filter(Boolean))].map((c) => new Option(c)),
-  );
+/** 고른 코너는 다음 상품에도 유지한다. 다시 누르면 선택 해제. */
+function renderCorners() {
+  if (!state.corners.includes(state.corner)) state.corner = '';
+  $('corners').replaceChildren(...state.corners.map((corner, index) => {
+    const chip = el('button', `${index + 1} ${corner}`);
+    chip.type = 'button';
+    chip.setAttribute('aria-pressed', String(corner === state.corner));
+    chip.addEventListener('click', () => {
+      state.corner = state.corner === corner ? '' : corner;
+      save();
+      renderCorners();
+    });
+    return chip;
+  }));
 }
 
 function onBarcode() {
@@ -198,7 +212,7 @@ $('form').addEventListener('submit', (event) => {
   event.preventDefault();
   const barcode = cleanBarcode($('barcode').value);
   const name = $('name').value.trim();
-  const corner = $('corner').value.trim();
+  const corner = state.corner;
   const expiry = parseExpiry($('expiry').value);
   if (!isCode(barcode)) return say('바코드 전체 번호(8~14자리)나 끝 4자리를 입력해 주세요.');
   if (!name) return say('상품명을 입력해 주세요.');
@@ -208,7 +222,6 @@ $('form').addEventListener('submit', (event) => {
   }
 
   state.products[barcode] = name;
-  state.corner = corner;
   state.items.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, barcode, name, corner, expiry });
   if (!save()) return;
 
@@ -218,6 +231,15 @@ $('form').addEventListener('submit', (event) => {
   render();
 });
 
-$('corner').value = state.corner;
+$('cornerSave').addEventListener('click', () => {
+  state.corners = parseCorners($('cornerText').value);
+  renderCorners();
+  if (save()) say('코너를 저장했어요.');
+  $('cornerText').value = state.corners.join('\n');
+  $('cornerText').closest('details').open = false;
+});
+
+$('cornerText').value = state.corners.join('\n');
+renderCorners();
 save();
 render();
