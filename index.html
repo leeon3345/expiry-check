@@ -13,14 +13,17 @@
     <p class="note">시험판: 기록은 이 기기에만 저장돼요.</p>
 
     <section class="card">
-      <button type="button" id="scan" class="primary">바코드 찍기</button>
-      <div id="camera" hidden>
-        <video id="video" playsinline muted></video>
-        <button type="button" id="stop">스캔 닫기</button>
-      </div>
-      <label class="photo">잘 안 읽히면 사진으로 찍기
+      <label class="photo">바코드 사진 찍기
         <input id="photo" type="file" accept="image/*" capture="environment">
       </label>
+      <button type="button" id="scan">실시간 스캔</button>
+      <div id="camera" hidden>
+        <video id="video" playsinline muted></video>
+        <div class="row">
+          <button type="button" id="zoom" hidden></button>
+          <button type="button" id="stop">스캔 닫기</button>
+        </div>
+      </div>
 
       <form id="form" novalidate>
         <label>바코드 번호

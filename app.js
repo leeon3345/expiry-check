@@ -104,11 +104,32 @@ function accept(code) {
 
 let session = null; // 켜져 있는 카메라 하나
 
+/** 지원하는 기기에서만 자동 초점과 확대를 켠다. 확대하면 떨어져서 찍을 수 있어 초점이 잘 맞는다. */
+async function tuneCamera(track) {
+  const can = track.getCapabilities?.() ?? {};
+  const apply = (setting) => track.applyConstraints({ advanced: [setting] });
+  if (can.focusMode?.includes('continuous')) await apply({ focusMode: 'continuous' }).catch(() => {});
+  if (!can.zoom || can.zoom.max < 2) return;
+  const button = $('zoom');
+  let zoom = 1;
+  const set = async (next) => {
+    try {
+      await apply({ zoom: next });
+      zoom = next;
+    } catch { /* 확대를 못 하면 그대로 둔다 */ }
+    button.textContent = zoom === 2 ? '확대 끄기' : '2배 확대';
+  };
+  await set(2);
+  button.onclick = () => set(zoom === 2 ? 1 : 2);
+  button.hidden = false;
+}
+
 function stopScan() {
   session?.stream?.getTracks().forEach((track) => track.stop());
   session = null;
   $('video').srcObject = null;
   $('camera').hidden = true;
+  $('zoom').hidden = true;
   $('scan').hidden = false;
 }
 
@@ -131,6 +152,8 @@ async function startScan() {
     const video = $('video');
     video.srcObject = stream;
     await video.play();
+    await tuneCamera(stream.getVideoTracks()[0]);
+    if (session !== current) return;
     say('15~25cm 떨어뜨리고, 반사되면 살짝 기울여 주세요.');
     while (session === current) {
       const [found] = await detector.detect(video);
@@ -144,7 +167,7 @@ async function startScan() {
   } catch {
     if (session !== current) return;
     stopScan();
-    say('카메라 스캔을 시작할 수 없어요. 사진으로 찍거나 번호를 직접 입력해 주세요.');
+    say('실시간 스캔을 시작할 수 없어요. 사진으로 찍거나 번호를 직접 입력해 주세요.');
   }
 }
 
