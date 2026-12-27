@@ -14,12 +14,17 @@
 
     <section class="card">
       <button type="button" id="scan" class="primary">바코드 찍기</button>
-      <div id="reader"></div>
-      <button type="button" id="stop" hidden>스캔 닫기</button>
+      <div id="camera" hidden>
+        <video id="video" playsinline muted></video>
+        <button type="button" id="stop">스캔 닫기</button>
+      </div>
+      <label class="photo">잘 안 읽히면 사진으로 찍기
+        <input id="photo" type="file" accept="image/*" capture="environment">
+      </label>
 
       <form id="form" novalidate>
         <label>바코드 번호
-          <input id="barcode" inputmode="numeric" autocomplete="off" placeholder="안 읽히면 직접 입력">
+          <input id="barcode" inputmode="numeric" autocomplete="off" placeholder="안 읽히면 끝 4자리만 입력">
         </label>
         <p id="last4" class="last4" aria-live="polite"></p>
         <label>상품명
@@ -43,9 +48,6 @@
     <div id="list"></div>
   </main>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"
-    integrity="sha512-r6rDA7W6ZeQhvl8S7yRVQUKVHdexq+GAlNkNNqVC7YyIV+NwqCTJe2hDWCiffTyRNOeGEzRRJ9ifvRm/HCzGYg=="
-    crossorigin="anonymous"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -14,7 +14,10 @@ button { min-height: 44px; padding: 8px 14px; font-size: 16px; border: 1px solid
   border-radius: 8px; background: #fff; color: inherit; }
 button.primary { width: 100%; margin-top: 12px; border: 0; background: #1f5fd1; color: #fff; font-weight: 600; }
 [hidden] { display: none !important; }
-#reader { margin-top: 8px; }
+#camera { margin-top: 8px; }
+#video { width: 100%; max-height: 50vh; border-radius: 8px; background: #000; object-fit: cover; }
+.photo { text-align: center; border: 1px dashed #c9ced6; border-radius: 8px; padding: 12px; cursor: pointer; }
+.photo input { position: absolute; width: 1px; height: 1px; min-height: 0; opacity: 0; }
 .row { display: flex; gap: 8px; }
 .row #picker { width: 150px; flex: none; }
 .last4 { margin: 6px 0 0; font-weight: 700; font-size: 1.25rem; }

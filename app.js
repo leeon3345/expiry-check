@@ -1,4 +1,4 @@
-import { toISO, parseExpiry, daysLeft, bucket, cleanBarcode, isBarcode, last4, prune } from './core.js';
+import { toISO, parseExpiry, daysLeft, bucket, cleanBarcode, isCode, last4, findName, prune } from './core.js';
 
 const KEY = 'expiry-check:v1';
 const $ = (id) => document.getElementById(id);
@@ -78,54 +78,95 @@ function render() {
 
 function onBarcode() {
   const code = cleanBarcode($('barcode').value);
-  $('last4').textContent = isBarcode(code) ? `끝 4자리 ${last4(code)}` : '';
-  $('name').value = state.products[code] ?? '';
+  $('last4').textContent = isCode(code) ? `끝 4자리 ${last4(code)}` : '';
+  $('name').value = findName(state.products, code);
 }
 
-let scanner = null;
+// 스캔 도구는 누를 때 불러온다. 실패해도 직접 입력은 계속 된다.
+const DETECTOR_URL = 'https://cdn.jsdelivr.net/npm/barcode-detector@3.2.6/ponyfill/+esm';
+let detectorPromise = null;
 
-async function stopScan() {
-  const current = scanner;
-  scanner = null;
-  $('stop').hidden = true;
+function getDetector() {
+  detectorPromise ??= import(DETECTOR_URL)
+    .then(({ BarcodeDetector }) => new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a', 'upc_e'] }))
+    .catch((error) => { detectorPromise = null; throw error; });
+  return detectorPromise;
+}
+
+function accept(code) {
+  $('barcode').value = code;
+  onBarcode();
+  navigator.vibrate?.(80);
+  const known = $('name').value;
+  say(known ? `${known} · 소비기한을 입력해 주세요.` : '처음 보는 상품이에요. 이름을 한 번만 입력해 주세요.');
+  $(known ? 'expiry' : 'name').focus();
+}
+
+let session = null; // 켜져 있는 카메라 하나
+
+function stopScan() {
+  session?.stream?.getTracks().forEach((track) => track.stop());
+  session = null;
+  $('video').srcObject = null;
+  $('camera').hidden = true;
   $('scan').hidden = false;
-  if (!current) return;
-  try { await current.stop(); current.clear(); } catch { /* 이미 멈춤 */ }
 }
 
 async function startScan() {
-  if (scanner) return;
-  if (!window.Html5Qrcode) return say('스캔 도구를 불러오지 못했어요. 번호를 직접 입력해 주세요.');
-  const F = window.Html5QrcodeSupportedFormats;
-  const current = new window.Html5Qrcode('reader', {
-    formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E],
-    verbose: false,
-  });
-  scanner = current;
+  if (session) return;
+  const current = {};
+  session = current;
   $('scan').hidden = true;
-  $('stop').hidden = false;
-  say('');
+  $('camera').hidden = false;
+  say('카메라를 준비하고 있어요.');
   try {
-    await current.start({ facingMode: 'environment' }, { fps: 10, qrbox: { width: 260, height: 150 } }, async (text) => {
-      if (scanner !== current) return; // 같은 바코드가 연달아 읽힌 경우
-      await stopScan();
-      $('barcode').value = text;
-      onBarcode();
-      navigator.vibrate?.(80);
-      $($('name').value ? 'expiry' : 'name').focus();
+    const detector = await getDetector();
+    if (session !== current) return;
+    const stream = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } },
     });
-    // 카메라가 켜지는 동안 닫기를 누른 경우
-    if (scanner !== current) await current.stop();
-  } catch {
-    if (scanner === current) {
-      await stopScan();
-      say('카메라를 열 수 없어요. 권한을 허용하거나 번호를 직접 입력해 주세요.');
+    if (session !== current) return stream.getTracks().forEach((track) => track.stop());
+    current.stream = stream;
+    const video = $('video');
+    video.srcObject = stream;
+    await video.play();
+    say('15~25cm 떨어뜨리고, 반사되면 살짝 기울여 주세요.');
+    while (session === current) {
+      const [found] = await detector.detect(video);
+      if (session !== current) return;
+      if (found) {
+        stopScan();
+        return accept(found.rawValue);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 120));
     }
+  } catch {
+    if (session !== current) return;
+    stopScan();
+    say('카메라 스캔을 시작할 수 없어요. 사진으로 찍거나 번호를 직접 입력해 주세요.');
+  }
+}
+
+async function scanPhoto() {
+  const file = $('photo').files[0];
+  $('photo').value = '';
+  if (!file) return;
+  stopScan();
+  say('사진에서 바코드를 찾고 있어요.');
+  try {
+    const [found] = await (await getDetector()).detect(file);
+    if (found) return accept(found.rawValue);
+    say('바코드를 못 찾았어요. 다시 찍거나 끝 4자리를 직접 입력해 주세요.');
+  } catch {
+    say('사진을 읽지 못했어요. 번호를 직접 입력해 주세요.');
   }
 }
 
 $('scan').addEventListener('click', startScan);
-$('stop').addEventListener('click', stopScan);
+$('stop').addEventListener('click', () => { stopScan(); say(''); });
+$('photo').addEventListener('change', scanPhoto);
+document.addEventListener('visibilitychange', () => { if (document.hidden) stopScan(); });
 $('barcode').addEventListener('input', onBarcode);
 $('picker').addEventListener('change', () => { $('expiry').value = $('picker').value; });
 $('search').addEventListener('input', render);
@@ -136,7 +177,7 @@ $('form').addEventListener('submit', (event) => {
   const name = $('name').value.trim();
   const corner = $('corner').value.trim();
   const expiry = parseExpiry($('expiry').value);
-  if (!isBarcode(barcode)) return say('바코드 번호는 숫자 8~14자리예요.');
+  if (!isCode(barcode)) return say('바코드 전체 번호(8~14자리)나 끝 4자리를 입력해 주세요.');
   if (!name) return say('상품명을 입력해 주세요.');
   if (!expiry) return say('소비기한을 확인해 주세요. 예: 270115');
   if (state.items.some((i) => i.barcode === barcode && i.expiry === expiry && i.corner === corner)) {

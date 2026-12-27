@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseExpiry, daysLeft, bucket, cleanBarcode, isBarcode, last4, prune } from './core.js';
+import { parseExpiry, daysLeft, bucket, cleanBarcode, isBarcode, last4, isCode, findName, prune } from './core.js';
 
 test('날짜 입력', () => {
   assert.equal(parseExpiry('261231'), '2026-12-31');
@@ -30,4 +30,15 @@ test('2개월 지난 기록 정리', () => {
   assert.deepEqual(prune(items, '2026-12-27'), [{ expiry: '2026-10-27' }]);
   // 4월 30일의 2개월 전은 2월 말일
   assert.equal(prune([{ expiry: '2027-02-28' }], '2027-04-30').length, 1);
+});
+
+test('끝 4자리만 입력', () => {
+  assert.equal(isCode('7893'), true);
+  assert.equal(isCode('789'), false);
+  assert.equal(isCode('12345'), false);
+  const products = { '8801234567893': '우유', '8800000017893': '우유', '8801111111111': '껌' };
+  assert.equal(findName(products, '7893'), '우유');
+  assert.equal(findName({ ...products, '8802222227893': '빵' }, '7893'), '');
+  assert.equal(findName(products, '8801111111111'), '껌');
+  assert.equal(findName(products, '0000'), '');
 });

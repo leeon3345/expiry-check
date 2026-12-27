@@ -37,7 +37,17 @@ export function bucket(expiry, today) {
 
 export const cleanBarcode = (input) => String(input).replace(/\D/g, '');
 export const isBarcode = (code) => /^\d{8,14}$/.test(code);
+/** 바코드가 안 찍힐 때는 끝 4자리만으로도 등록한다. */
+export const isCode = (code) => code.length === 4 ? /^\d{4}$/.test(code) : isBarcode(code);
 export const last4 = (code) => code.slice(-4);
+
+/** 저장해 둔 상품명. 끝 4자리 입력은 이름이 하나로 좁혀질 때만 채운다. */
+export function findName(products, code) {
+  if (products[code]) return products[code];
+  if (code.length !== 4) return '';
+  const names = new Set(Object.keys(products).filter((k) => k.endsWith(code)).map((k) => products[k]));
+  return names.size === 1 ? [...names][0] : '';
+}
 
 /** 소비기한이 2개월 넘게 지난 기록은 지운다. */
 export function prune(items, today) {
