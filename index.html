@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>소비기한 체크</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <h1>소비기한 체크</h1>
+    <p class="note">시험판: 기록은 이 기기에만 저장돼요.</p>
+
+    <section class="card">
+      <button type="button" id="scan" class="primary">바코드 찍기</button>
+      <div id="reader"></div>
+      <button type="button" id="stop" hidden>스캔 닫기</button>
+
+      <form id="form" novalidate>
+        <label>바코드 번호
+          <input id="barcode" inputmode="numeric" autocomplete="off" placeholder="안 읽히면 직접 입력">
+        </label>
+        <p id="last4" class="last4" aria-live="polite"></p>
+        <label>상품명
+          <input id="name" autocomplete="off">
+        </label>
+        <label>코너
+          <input id="corner" list="corners" autocomplete="off" placeholder="예: 유제품">
+          <datalist id="corners"></datalist>
+        </label>
+        <label for="expiry">소비기한</label>
+        <div class="row">
+          <input id="expiry" inputmode="numeric" autocomplete="off" placeholder="예: 270115">
+          <input id="picker" type="date" aria-label="달력에서 고르기">
+        </div>
+        <p id="message" role="status"></p>
+        <button type="submit" class="primary">저장</button>
+      </form>
+    </section>
+
+    <input id="search" type="search" placeholder="끝 4자리 · 상품명 · 코너 검색">
+    <div id="list"></div>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"
+    integrity="sha512-r6rDA7W6ZeQhvl8S7yRVQUKVHdexq+GAlNkNNqVC7YyIV+NwqCTJe2hDWCiffTyRNOeGEzRRJ9ifvRm/HCzGYg=="
+    crossorigin="anonymous"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
